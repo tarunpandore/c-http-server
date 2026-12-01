@@ -1,0 +1,24 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict warnings
+        run: make
+      - name: Smoke test native binary
+        run: |
+          ./server 8080 &
+          PID=$!
+          sleep 1
+          sh tests/smoke.sh http://127.0.0.1:8080
+          kill -TERM "$PID"
+          wait "$PID" || true
+      - name: Build Docker image
+        run: docker build -t c-http-server:ci .
